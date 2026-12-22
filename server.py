@@ -135,6 +135,11 @@ def transcribe(path):
             return {'text': text, 'language': info.language, 'model': f'{name} ({device})'}
         except Exception as error:
             print(f'{name} on {device} failed: {error}')
+            # A problem with one file must not switch every later one to a
+            # worse model. Fall back only if the model or the GPU is at fault.
+            gpu_fault = re.search(r'cuda|memory|cublas|cudnn', str(error), re.I)
+            if model is not None and not gpu_fault:
+                raise Problem('Could not transcribe this file. See the server window.')
             model = None
             if len(CHOICES) == 1:
                 break

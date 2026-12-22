@@ -141,7 +141,9 @@ $('form').addEventListener('submit', event => {
 $('file').addEventListener('change', () => {
   const file = $('file').files[0];
   $('file').value = '';
-  if (file) run('/api/file', file, file.name);
+  if (!file) return;
+  if (file.size > 200 * 1024 * 1024) return setError('The file is larger than 200 MB.');
+  run('/api/file', file, file.name);
 });
 
 $('copy').addEventListener('click', async () => {
