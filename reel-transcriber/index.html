@@ -6,7 +6,7 @@
 <title>Reel Transcriber · Tools</title>
 <link rel="stylesheet" href="../style.css">
 </head>
-<body data-kind="reel">
+<body>
 <header>
   <a class="logo" href="../index.html">Tools</a>
   <nav>
@@ -17,15 +17,23 @@
 <main class="split">
   <section>
     <h1>Reel Transcriber</h1>
-    <p class="demo">Demo: shows sample text, not a real transcript.</p>
+    <p class="demo">Transcribed on this computer. Needs <code>server.py</code> running.</p>
     <form id="form" novalidate>
       <input id="link" type="url" placeholder="Paste an Instagram reel link" aria-label="Video link" aria-describedby="error">
-      <button>Transcribe</button>
+      <button id="go">Transcribe</button>
     </form>
+    <label class="upload">Or upload a file <input id="file" type="file" accept="video/*,audio/*"></label>
+    <p id="status" class="sub" role="status"></p>
     <p id="error" class="error" role="alert" hidden></p>
     <article id="result" class="panel" hidden>
       <p id="source" class="source"></p>
+      <p id="creator" class="meta"></p>
       <div id="text"></div>
+      <button id="copy" type="button">Copy transcript</button>
+      <div id="caption-box" hidden>
+        <h2>Caption</h2>
+        <p id="caption"></p>
+      </div>
     </article>
   </section>
   <aside class="panel">

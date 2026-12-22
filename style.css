@@ -60,3 +60,9 @@ li.reply{margin-left:24px;padding-left:12px;border-left:2px solid var(--line)}
   #form{flex-direction:column}
   #link{flex:none}
 }
+.upload{display:block;color:var(--dim);font-size:14px}
+.upload input{max-width:100%;margin-left:8px}
+button:disabled{opacity:.5;cursor:default}
+#text,#caption{white-space:pre-wrap;overflow-wrap:anywhere}
+#caption-box{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+#copy{margin-top:12px}

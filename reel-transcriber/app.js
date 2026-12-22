@@ -1,37 +1,46 @@
-// Demo only: no real transcription happens yet.
-const kind = document.body.dataset.kind;
-const key = 'tools-history-' + kind;
+// Talks to server.py, which downloads the reel and runs Whisper on this computer.
+const key = 'tools-history-reel';
+const savedKey = 'tools-transcripts-reel';
 const $ = id => document.getElementById(id);
 
 function validLink(value) {
   let url;
   try { url = new URL(/^[a-z][\w+.-]*:/i.test(value) ? value : 'https://' + value); } catch { return false; }
   if (!['http:', 'https:'].includes(url.protocol)) return false;
-  const host = url.hostname.replace(/^(www|m|music)\./, '');
-  const path = url.pathname;
-  if (kind === 'reel') return host === 'instagram.com' && /^\/(share\/|[\w.]+\/)?reels?\/[\w-]+\/?$/.test(path);
-  if (host === 'youtu.be') return /^\/[\w-]+\/?$/.test(path);
-  if (host !== 'youtube.com') return false;
-  if (path === '/watch') return /^[\w-]+$/.test(url.searchParams.get('v') || '');
-  return /^\/(shorts|live|embed)\/[\w-]+\/?$/.test(path);
+  return url.hostname.replace(/^(www|m)\./, '') === 'instagram.com' &&
+    /^\/(share\/((reels?|p)\/)?|([\w.]+\/)?(reels?|p)\/)[\w-]+\/?$/.test(url.pathname);
 }
 
 // Storage can be blocked or hold bad data; history then just starts empty.
-function load() {
+function read(name, fallback, ok) {
   try {
-    const list = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(list) ? list.filter(x => typeof x === 'string') : [];
-  } catch { return []; }
+    const value = JSON.parse(localStorage.getItem(name));
+    return ok(value) ? value : fallback;
+  } catch { return fallback; }
 }
+const load = () => read(key, [], Array.isArray).filter(x => typeof x === 'string');
+const loadSaved = () => read(savedKey, {}, v => v && typeof v === 'object' && !Array.isArray(v));
 let history = load();
+let saved = loadSaved();
 
 function save() {
-  try { localStorage.setItem(key, JSON.stringify(history)); } catch {}
+  // Keep transcripts only for links that are still in the history.
+  saved = Object.fromEntries(history.filter(l => Object.hasOwn(saved, l)).map(l => [l, saved[l]]));
+  try {
+    localStorage.setItem(key, JSON.stringify(history));
+    localStorage.setItem(savedKey, JSON.stringify(saved));
+  } catch {}
 }
 
-function show(link) {
-  $('source').textContent = link;
-  $('text').textContent = 'Sample transcript. The real text will appear here once this tool is connected.';
+function show(source, result) {
+  $('source').textContent = source;
+  const handle = result.handle ? '@' + result.handle : '';
+  $('creator').textContent = [result.creator, handle].filter(Boolean).join(' · ');
+  $('text').textContent = result.text || 'No speech found in this video.';
+  $('copy').hidden = !result.text;
+  $('copy').textContent = 'Copy transcript';
+  $('caption').textContent = result.caption || '';
+  $('caption-box').hidden = !result.caption;
   $('result').hidden = false;
 }
 
@@ -40,7 +49,12 @@ function render() {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = link;
-    button.onclick = () => { $('link').value = link; setError(''); show(link); };
+    button.onclick = () => {
+      $('link').value = link;
+      setError('');
+      if (Object.hasOwn(saved, link)) show(link, saved[link]);
+      else $('form').requestSubmit();
+    };
     const li = document.createElement('li');
     li.append(button);
     return li;
@@ -60,19 +74,83 @@ function setError(message) {
   $('link').setAttribute('aria-invalid', !!message);
 }
 
+let working = false;
+let timer;
+
+function setWorking(on) {
+  working = on;
+  $('go').disabled = $('file').disabled = on;
+  clearInterval(timer);
+  const started = Date.now();
+  const tick = () => {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    $('status').textContent = `Working… ${seconds}s. The first run downloads the model and takes longer.`;
+  };
+  $('status').textContent = '';
+  if (on) { tick(); timer = setInterval(tick, 1000); }
+}
+
+async function send(path, body) {
+  if (location.protocol === 'file:') {
+    throw new Error('Start the server with ".venv/bin/python server.py" and open http://127.0.0.1:8000/');
+  }
+  let response;
+  try {
+    response = await fetch(path, { method: 'POST', headers: { 'X-Tools': '1' }, body });
+  } catch {
+    throw new Error('Cannot reach the server. Is server.py still running?');
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'The server returned an error. Is it server.py?');
+  return data;
+}
+
+async function run(path, body, source, link) {
+  if (working) return;
+  setError('');
+  $('result').hidden = true;
+  setWorking(true);
+  try {
+    const result = await send(path, body);
+    if (link) {
+      history = [link, ...history.filter(x => x !== link)].slice(0, 20);
+      saved[link] = result;
+      save();
+      render();
+    }
+    show(source, result);
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setWorking(false);
+  }
+}
+
 $('form').addEventListener('submit', event => {
   event.preventDefault();
+  if (working) return;
   const link = $('link').value.trim();
-  const ok = validLink(link);
-  setError(ok ? '' : kind === 'reel' ? 'Enter an Instagram reel link.' : 'Enter a YouTube video link.');
-  if (!ok) {
+  if (!validLink(link)) {
     $('result').hidden = true;
+    setError('Enter an Instagram reel link.');
     return;
   }
-  history = [link, ...history.filter(x => x !== link)].slice(0, 20);
-  save();
-  render();
-  show(link);
+  run('/api/link', JSON.stringify({ link }), link, link);
+});
+
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (file) run('/api/file', file, file.name);
+});
+
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('text').textContent);
+    $('copy').textContent = 'Copied';
+  } catch {
+    $('copy').textContent = 'Copy failed';
+  }
 });
 
 $('clear').addEventListener('click', () => {
@@ -85,8 +163,9 @@ $('clear').addEventListener('click', () => {
 
 // Keep up with changes made in another browser tab, so it is not overwritten.
 window.addEventListener('storage', event => {
-  if (event.key !== key && event.key !== null) return;
+  if (![key, savedKey, null].includes(event.key)) return;
   history = load();
+  saved = loadSaved();
   render();
 });
 

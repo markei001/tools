@@ -1,3 +1,11 @@
 .env
 .env.*
 node_modules/
+.venv/
+__pycache__/
+cookies*.txt
+downloads/
+*.mp3
+*.mp4
+*.m4a
+*.wav

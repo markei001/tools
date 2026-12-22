@@ -1,0 +1,5 @@
+faster-whisper==1.2.1
+# faster-whisper 1.2.1 fails to read audio with av 19 and newer.
+av<19
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
