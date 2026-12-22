@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X Feed · Tools</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="../index.html">Tools</a>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/markei001/tools">GitHub</a>
+  </nav>
+</header>
+<main class="split">
+  <section>
+    <h1>X Feed</h1>
+    <p class="demo">Demo: all posts and replies below are made up. Nothing is pulled from X.</p>
+    <div id="tabs" class="tabs" role="group" aria-label="Choose account"></div>
+    <div class="panel feed">
+      <h2 id="feed-title"></h2>
+      <ul id="feed"></ul>
+    </div>
+  </section>
+  <aside class="panel">
+    <h2>Accounts</h2>
+    <ul id="accounts"></ul>
+    <form id="add" class="bottom" novalidate>
+      <input id="handle" placeholder="@handle" aria-label="Account handle" aria-describedby="error">
+      <button>+ Add account</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
