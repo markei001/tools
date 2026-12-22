@@ -9,12 +9,10 @@ One website for all my tools: YouTube transcriber, reel transcriber, X feed, and
 Needs Python 3, [`yt-dlp`](https://github.com/yt-dlp/yt-dlp), and about 5 GB of disk for the libraries and model.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt   # first time only
-.venv/bin/python server.py
+./start.sh
 ```
 
-Then open <http://127.0.0.1:8000/>. The other pages also work by opening `index.html` directly.
+This starts all the tools and opens <http://127.0.0.1:8000/>. The first run installs the Python libraries. The other pages also work by opening `index.html` directly.
 
 Transcription runs on your computer (Whisper, on an NVIDIA GPU if there is one). Without an NVIDIA GPU you can leave the two `nvidia-` lines out of `requirements.txt`. Instagram may block downloads; upload the video file instead.
 
